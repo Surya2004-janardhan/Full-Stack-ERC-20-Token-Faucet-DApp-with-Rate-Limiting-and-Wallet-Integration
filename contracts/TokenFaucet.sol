@@ -38,7 +38,7 @@ contract TokenFaucet {
     }
 
     function requestTokens() external whenNotPaused {
-        require(canClaim(msg.sender), "Conditions not met for claiming");
+        require(block.timestamp >= lastClaimAt[msg.sender] + COOLDOWN_TIME, "Cooldown period not elapsed");
         require(totalClaimed[msg.sender] + FAUCET_AMOUNT <= MAX_CLAIM_AMOUNT, "Lifetime claim limit reached");
 
         lastClaimAt[msg.sender] = block.timestamp;

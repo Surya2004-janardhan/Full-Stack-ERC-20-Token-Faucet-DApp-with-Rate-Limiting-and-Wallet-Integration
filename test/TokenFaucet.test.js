@@ -54,7 +54,7 @@ describe("TokenFaucet", function () {
     it("Should revert if user claims during cooldown", async function () {
       await faucet.connect(addr1).requestTokens();
       await expect(faucet.connect(addr1).requestTokens()).to.be.revertedWith(
-        "Conditions not met for claiming"
+        "Cooldown period not elapsed"
       );
     });
 
