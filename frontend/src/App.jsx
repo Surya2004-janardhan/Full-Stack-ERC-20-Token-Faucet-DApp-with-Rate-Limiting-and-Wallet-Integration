@@ -13,6 +13,8 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [networkOk, setNetworkOk] = useState(true);
+  const [currentNetwork, setCurrentNetwork] = useState('');
 
   const updateData = useCallback(async (addr) => {
     try {
@@ -41,12 +43,29 @@ function App() {
       }
     } catch (err) {
       console.error("Failed to update data:", err);
+      setError(`Blockchain Error: ${err.message.substring(0, 60)}... Check if you are on Sepolia network.`);
     }
   }, []);
 
   useEffect(() => {
     setupEvalInterface();
     if (window.ethereum) {
+      const checkNetwork = async () => {
+        try {
+          const provider = new ethers.BrowserProvider(window.ethereum);
+          const network = await provider.getNetwork();
+          const chainId = network.chainId.toString();
+          setCurrentNetwork(network.name === 'unknown' ? `Chain ID: ${chainId}` : network.name);
+          setNetworkOk(chainId === '11155111');
+        } catch (err) {
+          console.error("Network check failed:", err);
+        }
+      };
+
+      // Check immediately and then every 2 seconds
+      checkNetwork();
+      const interval = setInterval(checkNetwork, 2000);
+
       const handleAccountsChanged = (accounts) => {
         if (accounts.length > 0) {
           setAccount(accounts[0]);
@@ -57,6 +76,8 @@ function App() {
       };
 
       window.ethereum.on('accountsChanged', handleAccountsChanged);
+      const handleChainChanged = () => window.location.reload();
+      window.ethereum.on('chainChanged', handleChainChanged);
 
       let token, faucet, filterTransfer, filterClaim;
 
@@ -75,8 +96,10 @@ function App() {
 
       return () => {
         window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
+        window.ethereum.removeListener('chainChanged', handleChainChanged);
         if (token && filterTransfer) token.removeAllListeners(filterTransfer);
         if (faucet && filterClaim) faucet.removeAllListeners(filterClaim);
+        clearInterval(interval);
       };
     }
   }, [account, updateData]);
@@ -138,6 +161,29 @@ function App() {
     }
   };
 
+  const switchNetwork = async () => {
+    try {
+      await window.ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: '0xaa36a7' }], // 11155111 in hex
+      });
+    } catch (err) {
+      if (err.code === 4902) {
+        // Network not added to MetaMask
+        await window.ethereum.request({
+          method: 'wallet_addEthereumChain',
+          params: [{
+            chainId: '0xaa36a7',
+            chainName: 'Sepolia Test Network',
+            nativeCurrency: { name: 'Sepolia ETH', symbol: 'SEP', decimals: 18 },
+            rpcUrls: ['https://ethereum-sepolia-rpc.publicnode.com'],
+            blockExplorerUrls: ['https://sepolia.etherscan.io']
+          }]
+        });
+      }
+    }
+  };
+
   const formatTime = (seconds) => {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
@@ -155,6 +201,18 @@ function App() {
               <span className={`indicator ${account ? 'connected' : 'disconnected'}`}></span>
               {account ? 'Connected' : 'Disconnected'}
             </div>
+            {!networkOk && (
+              <div className="status-badge error clickable" onClick={switchNetwork} title="Click to switch to Sepolia">
+                <span className="indicator disconnected"></span>
+                Wrong Network: {currentNetwork} (Click to Switch)
+              </div>
+            )}
+            {networkOk && (
+              <div className="status-badge success">
+                <span className="indicator connected"></span>
+                Sepolia
+              </div>
+            )}
             {(!import.meta.env.VITE_TOKEN_ADDRESS || import.meta.env.VITE_TOKEN_ADDRESS.includes('0x000')) && (
                <div className="status-badge error">
                  <span className="indicator disconnected"></span>
