@@ -47,16 +47,39 @@ function App() {
   useEffect(() => {
     setupEvalInterface();
     if (window.ethereum) {
-      window.ethereum.on('accountsChanged', (accounts) => {
+      const handleAccountsChanged = (accounts) => {
         if (accounts.length > 0) {
           setAccount(accounts[0]);
           updateData(accounts[0]);
         } else {
           setAccount(null);
         }
-      });
+      };
+
+      window.ethereum.on('accountsChanged', handleAccountsChanged);
+
+      let token, faucet, filterTransfer, filterClaim;
+
+      if (account) {
+        // Listen for blockchain events
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        token = getTokenContract(provider);
+        faucet = getFaucetContract(provider);
+
+        filterTransfer = token.filters.Transfer(null, account);
+        filterClaim = faucet.filters.TokensClaimed(account);
+
+        token.on(filterTransfer, () => updateData(account));
+        faucet.on(filterClaim, () => updateData(account));
+      }
+
+      return () => {
+        window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
+        if (token && filterTransfer) token.removeAllListeners(filterTransfer);
+        if (faucet && filterClaim) faucet.removeAllListeners(filterClaim);
+      };
     }
-  }, [updateData]);
+  }, [account, updateData]);
 
   useEffect(() => {
     let timer;

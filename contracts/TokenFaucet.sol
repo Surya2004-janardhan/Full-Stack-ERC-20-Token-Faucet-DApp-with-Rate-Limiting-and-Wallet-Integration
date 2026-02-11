@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 interface IToken {
     function mint(address to, uint256 amount) external;
     function decimals() external view returns (uint8);
 }
 
-contract TokenFaucet {
+contract TokenFaucet is ReentrancyGuard {
     IToken public token;
     address public admin;
     bool private _paused;
@@ -37,7 +38,7 @@ contract TokenFaucet {
         _paused = false;
     }
 
-    function requestTokens() external whenNotPaused {
+    function requestTokens() external whenNotPaused nonReentrant {
         require(block.timestamp >= lastClaimAt[msg.sender] + COOLDOWN_TIME, "Cooldown period not elapsed");
         require(totalClaimed[msg.sender] + FAUCET_AMOUNT <= MAX_CLAIM_AMOUNT, "Lifetime claim limit reached");
 
