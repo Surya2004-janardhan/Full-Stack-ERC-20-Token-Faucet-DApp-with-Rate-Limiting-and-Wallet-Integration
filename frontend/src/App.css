@@ -57,6 +57,11 @@ h1 {
   letter-spacing: -0.5px;
 }
 
+.status-badges {
+  display: flex;
+  gap: 12px;
+}
+
 .status-badge {
   display: flex;
   align-items: center;
@@ -67,6 +72,11 @@ h1 {
   background: rgba(0, 0, 0, 0.2);
   padding: 6px 12px;
   border-radius: 100px;
+}
+
+.status-badge.error {
+  color: var(--error);
+  background: rgba(239, 68, 68, 0.1);
 }
 
 .indicator {

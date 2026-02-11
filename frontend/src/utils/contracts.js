@@ -28,10 +28,16 @@ export const getProvider = () => {
 };
 
 export const getTokenContract = (signerOrProvider) => {
+  if (!TOKEN_ADDRESS || TOKEN_ADDRESS === '0x0000000000000000000000000000000000000000') {
+    throw new Error("Token address not configured");
+  }
   return new ethers.Contract(TOKEN_ADDRESS, TOKEN_ABI, signerOrProvider);
 };
 
 export const getFaucetContract = (signerOrProvider) => {
+  if (!FAUCET_ADDRESS || FAUCET_ADDRESS === '0x0000000000000000000000000000000000000000') {
+    throw new Error("Faucet address not configured");
+  }
   return new ethers.Contract(FAUCET_ADDRESS, FAUCET_ABI, signerOrProvider);
 };
 

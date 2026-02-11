@@ -150,9 +150,17 @@ function App() {
       <div className="glass-card">
         <header>
           <h1>Token Faucet</h1>
-          <div className="status-badge">
-            <span className={`indicator ${account ? 'connected' : 'disconnected'}`}></span>
-            {account ? 'Connected' : 'Disconnected'}
+          <div className="status-badges">
+            <div className="status-badge">
+              <span className={`indicator ${account ? 'connected' : 'disconnected'}`}></span>
+              {account ? 'Connected' : 'Disconnected'}
+            </div>
+            {(!import.meta.env.VITE_TOKEN_ADDRESS || import.meta.env.VITE_TOKEN_ADDRESS.includes('0x000')) && (
+               <div className="status-badge error">
+                 <span className="indicator disconnected"></span>
+                 Config Error
+               </div>
+            )}
           </div>
         </header>
 
@@ -204,6 +212,11 @@ function App() {
         
         <footer>
           <p>Each address can claim 10 tokens every 24 hours. Max lifetime limit is 100 tokens.</p>
+          <div className="debug-info">
+            <small>Token: {import.meta.env.VITE_TOKEN_ADDRESS || 'Not Found'}</small>
+            <br />
+            <small>Faucet: {import.meta.env.VITE_FAUCET_ADDRESS || 'Not Found'}</small>
+          </div>
         </footer>
       </div>
     </div>
